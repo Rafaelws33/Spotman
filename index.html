@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Innuvem Azure VM Pricing Spotman</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a; --surface: #111827; --surface2: #1a2236;
+    --border: #243048; --accent: #0078d4; --accent2: #00bcf2;
+    --green: #00b294; --red: #e74c3c; --yellow: #f59e0b;
+    --text: #e2e8f0; --muted: #64748b; --header-bg: #0f1a2e;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'JetBrains Mono', monospace; background: var(--bg); color: var(--text); min-height: 100vh; padding: 24px; }
+
+  /* HEADER */
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; }
+  .header-left h1 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; background: linear-gradient(135deg, var(--accent2), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -0.5px; }
+  .header-left p { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .header-right { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  /* BUTTONS */
+  .btn { border: none; border-radius: 6px; padding: 8px 16px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 12px; cursor: pointer; transition: background 0.2s, transform 0.1s; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent2); color: #0a0e1a; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-green:hover { background: #00d4af; }
+  .btn-yellow { background: var(--yellow); color: #0a0e1a; }
+  .btn-yellow:hover { background: #fbbf24; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--accent2); background: rgba(0,188,242,0.05); }
+
+  /* CLIENTE */
+  .cliente-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 20px; margin-bottom: 14px; display: flex; align-items: center; gap: 14px; }
+  .cliente-box label { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 12px; color: var(--accent2); white-space: nowrap; }
+  .cliente-input { background: transparent; border: none; border-bottom: 2px solid var(--border); color: var(--text); font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; padding: 4px 8px; outline: none; flex: 1; transition: border-color 0.2s; }
+  .cliente-input:focus { border-color: var(--accent2); }
+  .cliente-input::placeholder { color: var(--muted); font-weight: 400; font-size: 14px; }
+
+  /* NOTICE */
+  .notice { background: rgba(0,120,212,0.08); border: 1px solid rgba(0,120,212,0.25); border-radius: 8px; padding: 10px 14px; font-size: 11px; color: var(--muted); margin-bottom: 16px; }
+  .notice b { color: var(--accent2); }
+  .notice code { background:#0a0e1a; padding:2px 6px; border-radius:3px; color:var(--accent2); }
+
+  /* TABLE */
+  .table-wrapper { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead tr { background: var(--header-bg); border-bottom: 2px solid var(--accent); }
+  thead th { padding: 12px 10px; text-align: left; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; color: var(--accent2); letter-spacing: 0.5px; white-space: nowrap; border-right: 1px solid var(--border); }
+  thead th:last-child { border-right: none; }
+  thead th.group-result { color: var(--green); }
+  thead th.group-economy { color: var(--yellow); }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+  tbody tr:hover { background: var(--surface2); }
+  tbody tr:last-child { border-bottom: none; }
+  td { padding: 6px 8px; border-right: 1px solid var(--border); vertical-align: middle; }
+  td:last-child { border-right: none; }
+  .cell-input { background: transparent; border: 1px solid transparent; border-radius: 4px; color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 4px 6px; width: 100%; outline: none; transition: border-color 0.2s, background 0.2s; }
+  .cell-input:focus { border-color: var(--accent); background: rgba(0,120,212,0.08); }
+  select.cell-input { cursor: pointer; }
+  .cell-result { font-weight: 600; font-size: 12px; text-align: right; white-space: nowrap; padding: 4px 8px; }
+  .result-loading { color: var(--muted); font-style: italic; }
+  .result-value { color: var(--text); }
+  .result-na { color: var(--muted); }
+  .result-error { color: var(--red); }
+  .economy-value { text-align: right; white-space: nowrap; }
+  .economy-pos { color: var(--green); font-weight: 700; }
+  .economy-neg { color: var(--red); font-weight: 700; }
+  .economy-pct { font-size: 11px; }
+  .final-cost { color: var(--green); font-weight: 700; }
+  .btn-delete { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 4px 6px; border-radius: 4px; transition: color 0.2s, background 0.2s; line-height: 1; }
+  .btn-delete:hover { color: var(--red); background: rgba(231,76,60,0.1); }
+  .btn-query { background: var(--accent); border: none; color: #fff; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 4px 10px; border-radius: 4px; transition: background 0.2s; white-space: nowrap; }
+  .btn-query:hover { background: var(--accent2); color: #0a0e1a; }
+  .btn-query:disabled { background: var(--muted); cursor: not-allowed; opacity: 0.6; }
+  .totals-row { background: var(--header-bg); border-top: 2px solid var(--border); }
+  .totals-row td { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 12px; padding: 10px 8px; }
+  .total-label { color: var(--muted); font-size: 11px; }
+  .total-payg { color: var(--red); text-align: right; }
+  .total-spot { color: var(--yellow); text-align: right; }
+  .total-final { color: var(--green); font-size: 14px; text-align: right; }
+  .total-economy { color: var(--accent2); text-align: right; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent2); border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 28px; width: 500px; max-width: 95vw; }
+  .modal h2 { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 800; color: var(--accent2); margin-bottom: 14px; }
+  .modal p { font-size: 11px; color: var(--muted); margin-bottom: 16px; line-height: 1.7; }
+  .modal p strong { color: var(--text); }
+  .drop-zone { border: 2px dashed var(--border); border-radius: 8px; padding: 36px; text-align: center; cursor: pointer; transition: border-color 0.2s, background 0.2s; margin-bottom: 18px; }
+  .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent2); background: rgba(0,188,242,0.05); }
+  .drop-zone input[type=file] { display: none; }
+  .drop-zone .dz-icon { font-size: 36px; margin-bottom: 10px; }
+  .drop-zone .dz-text { font-size: 12px; color: var(--muted); }
+  .drop-zone .dz-text strong { color: var(--accent2); }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .col-schema { background: var(--header-bg); border-radius: 6px; padding: 10px 14px; font-size: 11px; margin-bottom: 16px; border: 1px solid var(--border); }
+  .col-schema span { color: var(--accent2); font-weight: 700; }
+
+  /* PROGRESS BAR */
+  .progress-bar-wrap { display:none; margin-bottom:14px; background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:12px 16px; }
+  .progress-bar-wrap.visible { display:block; }
+  .progress-bar-label { font-size:11px; color:var(--muted); margin-bottom:8px; display:flex; justify-content:space-between; }
+  .progress-bar-label span { color:var(--accent2); font-weight:700; }
+  .progress-bar-bg { background:var(--border); border-radius:4px; height:6px; }
+  .progress-bar-fill { background:linear-gradient(90deg,var(--accent),var(--accent2)); border-radius:4px; height:6px; width:0%; transition:width 0.3s; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>⚡ Azure VM Pricing Spotman</h1>
+    <p></p>
+  </div>
+  <div class="header-right">
+    <button class="btn btn-ghost" onclick="downloadModelo()">⬇ Modelo CSV</button>
+    <button class="btn btn-ghost" onclick="openImport()">📂 Importar CSV</button>
+    <button class="btn btn-yellow" onclick="exportExcel()">📊 Exportar Excel</button>
+    <button class="btn btn-green" id="btnConsultarTodos" onclick="queryAll()">▶▶ Consultar Todos</button>
+    <button class="btn btn-primary" onclick="addRow()">+ Adicionar VM</button>
+  </div>
+</div>
+
+<div class="cliente-box">
+  <label>👤 CLIENTE</label>
+  <input type="text" id="clienteInput" class="cliente-input" placeholder="Digite o nome do cliente..." />
+</div>
+
+<div class="notice">
+  <b>⚠ Atenção!:</b> Para VMs Standard_B Windows, utilizar OPERATING SYSTEM = Windows Server Burst.<br>
+  <b>Custo Final Spotman</b> = Spot + R$&nbsp;200,00 (margem fixa) &nbsp;|&nbsp; <b>Economia</b> = PAYG − Custo Final Spotman
+</div>
+
+
+<div class="progress-bar-wrap" id="progressWrap">
+  <div class="progress-bar-label">
+    <span id="progressText">Consultando...</span>
+    <span id="progressCount">0 / 0</span>
+  </div>
+  <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+</div>
+<div class="table-wrapper">
+  <table id="vmTable">
+    <thead>
+      <tr>
+        <th>LOCATION</th>
+        <th>OPERATING SYSTEM</th>
+        <th>Name</th>
+        <th>SIZE (armSkuName)</th>
+        <th>Currency</th>
+        <th>PAYG</th>
+        <th>Spot</th>
+        <th class="group-result">Custo Final Spotman</th>
+        <th class="group-economy">Economia</th>
+        <th class="group-economy">%</th>
+        <th>Ação</th>
+      </tr>
+    </thead>
+    <tbody id="vmBody"></tbody>
+    <tfoot>
+      <tr class="totals-row">
+        <td colspan="5" class="total-label">TOTAIS</td>
+        <td id="totalPayg"    class="total-payg">-</td>
+        <td id="totalSpot"    class="total-spot">-</td>
+        <td id="totalFinal"   class="total-final">-</td>
+        <td id="totalEconomy" class="total-economy">-</td>
+        <td id="totalPct"     class="total-economy">-</td>
+        <td></td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+
+<!-- IMPORT MODAL -->
+<div class="modal-overlay" id="importModal">
+  <div class="modal">
+    <h2>📂 Importar CSV</h2>
+    <p>O arquivo CSV deve ter as seguintes colunas na primeira linha:</p>
+    <div class="col-schema">
+      <span>LOCATION</span> , <span>OPERATING SYSTEM</span> , <span>Name</span> , <span>SIZE</span> , <span>Currency</span>
+    </div>
+    <p>Baixe o <strong>Modelo CSV</strong> para ver um exemplo pronto para preenchimento.</p>
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('csvFileInput').click()">
+      <input type="file" id="csvFileInput" accept=".csv" onchange="handleCsvFile(this.files[0])">
+      <div class="dz-icon">📄</div>
+      <div class="dz-text">Arraste o arquivo aqui ou <strong>clique para selecionar</strong></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeImport()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MARGEM_FIXA = 200;
+
+const LOCATIONS = [
+  "brazilsouth","eastus","eastus2","westus","westus2","westus3",
+  "northeurope","westeurope","uksouth","ukwest",
+  "southeastasia","eastasia","japaneast","japanwest",
+  "australiaeast","australiasoutheast","canadacentral","canadaeast",
+  "centralindia","southindia","westindia","francecentral",
+  "germanywestcentral","switzerlandnorth","koreacentral","koreasouth"
+];
+
+const OS_OPTIONS = [
+  "Linux","Autodesk 3DS Max","Autodesk Arnold","Autodesk Maya",
+  "Az Arc Pay As You Go Windows Server","Azure Arc Hotpatch",
+  "Azure Hybrid Benefit - Power BI Report Server",
+  "Azure Hybrid Benefit - SQL Server Developer - Analysis Services",
+  "Azure Hybrid Benefit - SQL Server Developer - Reporting Services",
+  "Azure Hybrid Benefit - SQL Server Enterprise - Analysis Services",
+  "Azure Hybrid Benefit - SQL Server Enterprise - Reporting Services",
+  "Azure Hybrid Benefit - SQL Server Standard - Analysis Services",
+  "Azure Hybrid Benefit - SQL Server Standard - Reporting Services",
+  "Azure Hybrid Benefit for SQL Server",
+  "Azure Red Hat OpenShift Compute Optimized","Azure Red Hat OpenShift General Purpose",
+  "Azure Red Hat OpenShift GPU Accelerated NC","Azure Red Hat OpenShift GPU Accelerated ND",
+  "Azure Red Hat OpenShift Memory Optimized","Azure Red Hat OpenShift Pre-Pay",
+  "Azure Red Hat OpenShift Storage Optimized","BizTalk Server Enterprise","BizTalk Server Standard",
+  "Canonical Ubuntu Linux Premium","Canonical Ubuntu Linux Standard",
+  "Citrix XenApp Essentials","Citrix","Java Development Environment","MSFT R Server for Linux",
+  "Oracle Database Enterprise and WebLogic Server Enterprise",
+  "Oracle Database Standard and Weblogic Server Standard",
+  "Oracle WebLogic Server Enterprise","Oracle WebLogic Server Standard","Power BI Report Server",
+  "Red Hat Enterprise Linux for SAP with HA","Red Hat Enterprise Linux with HA",
+  "Red Hat Enterprise Linux","RHEL for SAP Business Applications","RHEL for SAP HANA",
+  "RHEL Pre-Pay","SLES Pre-Pay","SQL Server Azure Disaster Recovery Benefit",
+  "SQL Server Azure Hybrid Benefit License","SQL Server Azure Hybrid Benefit",
+  "SQL Server Developer - Analysis Services","SQL Server Developer - Reporting Services",
+  "SQL Server Developer Edition","SQL Server Developer SLES with HA","SQL Server Developer Ubuntu Pro",
+  "SQL Server Enterprise - Analysis Services","SQL Server Enterprise - Reporting Services",
+  "SQL Server Enterprise Red Hat Enterprise Linux","SQL Server Enterprise SLES with HA",
+  "SQL Server Enterprise SLES","SQL Server Enterprise Ubuntu Pro","SQL Server Enterprise",
+  "SQL Server Express Edition","SQL Server Linux Enterprise","SQL Server Linux Standard",
+  "SQL Server Linux Web","SQL Server on Azure VMware Solution","SQL Server Perpetual License",
+  "SQL Server Standard - Analysis Services","SQL Server Standard - Reporting Services",
+  "SQL Server Standard Red Hat Enterprise Linux","SQL Server Standard SLES with HA",
+  "SQL Server Standard SLES","SQL Server Standard Ubuntu Pro","SQL Server Standard",
+  "SQL Server Web Red Hat Enterprise Linux","SQL Server Web SLES with HA","SQL Server Web SLES",
+  "SQL Server Web Ubuntu Pro","SQL Server Web","SUSE Enterprise Linux Server for SQL with HA",
+  "SUSE for SAP Linux Enterprise Server","SUSE Linux Enterprise Server Basic",
+  "SUSE Linux Enterprise Server for HPC Priority","SUSE Linux Enterprise Server for HPC Standard",
+  "SUSE Linux Enterprise Server Priority","SUSE Linux Enterprise Server Standard",
+  "SUSE Linux Enterprise Server","Ubuntu Advantage","Ubuntu Pro","V-Ray RT","V-Ray",
+  "Windows Server Burst","Windows Server for Azure Local","Windows Server"
+];
+
+const CURRENCIES = ["BRL","USD","EUR","GBP","AUD","CAD","JPY"];
+
+let rowId = 0;
+let rows = {};
+
+// ── ROW MANAGEMENT ───────────────────────────────────────────
+function addRow(data = {}) {
+  const id = ++rowId;
+  rows[id] = { payg: null, spot: null, finalSpot: null, cur: data.currency || 'BRL' };
+
+  const tr = document.createElement('tr');
+  tr.id = `row-${id}`;
+  tr.innerHTML = `
+    <td>
+      <select class="cell-input" id="loc-${id}">
+        ${LOCATIONS.map(l => `<option value="${l}" ${(data.location||'brazilsouth')===l?'selected':''}>${l}</option>`).join('')}
+      </select>
+    </td>
+    <td>
+      <input class="cell-input" id="os-${id}" list="os-datalist"
+        value="${(data.os||'Linux').replace(/"/g,'&quot;')}" placeholder="Buscar SO..." style="min-width:210px" autocomplete="off" />
+    </td>
+    <td><input class="cell-input" id="name-${id}" value="${(data.name||'VM'+String(id).padStart(2,'0')).replace(/"/g,'&quot;')}" placeholder="Nome" style="min-width:70px"/></td>
+    <td><input class="cell-input" id="sku-${id}" value="${(data.sku||'').replace(/"/g,'&quot;')}" placeholder="Ex: Standard_D4ds_v5" style="min-width:170px" /></td>
+    <td>
+      <select class="cell-input" id="cur-${id}" style="width:70px">
+        ${CURRENCIES.map(c => `<option value="${c}" ${(data.currency||'BRL')===c?'selected':''}>${c}</option>`).join('')}
+      </select>
+    </td>
+    <td id="payg-${id}"  class="cell-result result-na">-</td>
+    <td id="spot-${id}"  class="cell-result result-na">-</td>
+    <td id="final-${id}" class="cell-result final-cost">-</td>
+    <td id="econ-${id}"  class="economy-value">-</td>
+    <td id="pct-${id}"   class="economy-value economy-pct">-</td>
+    <td style="white-space:nowrap">
+      <button class="btn-query" id="qbtn-${id}" onclick="queryRow(${id})">▶ Consultar</button>
+      <button class="btn-delete" onclick="deleteRow(${id})" title="Remover">×</button>
+    </td>
+  `;
+  document.getElementById('vmBody').appendChild(tr);
+  updateTotals();
+}
+
+function deleteRow(id) {
+  document.getElementById(`row-${id}`)?.remove();
+  delete rows[id];
+  updateTotals();
+}
+
+// ── QUERY ────────────────────────────────────────────────────
+async function queryRow(id) {
+  const loc = document.getElementById(`loc-${id}`).value;
+  const os  = document.getElementById(`os-${id}`).value;
+  const sku = document.getElementById(`sku-${id}`).value.trim();
+  const cur = document.getElementById(`cur-${id}`).value;
+
+  if (!sku) { alert('Informe o armSkuName (SIZE)'); return; }
+
+  const btn = document.getElementById(`qbtn-${id}`);
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+  setCell(`payg-${id}`,  '<span class="spinner"></span>', 'result-loading');
+  setCell(`spot-${id}`,  '<span class="spinner"></span>', 'result-loading');
+  setCell(`final-${id}`, '<span class="spinner"></span>', 'result-loading');
+  document.getElementById(`econ-${id}`).innerHTML = '-';
+  document.getElementById(`pct-${id}`).innerHTML  = '-';
+
+  try {
+    const licenciamento = os === 'Linux' ? null : os;
+    const result = await fetchAzurePrices(sku, loc, cur, licenciamento);
+
+    const payg      = firstVal(result.on_demand);
+    const spot      = firstVal(result.spot);
+    const finalSpot = spot !== null ? round2(spot + MARGEM_FIXA) : null;
+
+    rows[id] = { payg, spot, finalSpot, cur };
+
+    const sym = currencySymbol(cur);
+    setCell(`payg-${id}`,  payg      !== null ? `${sym} ${fmt(payg)}`      : 'N/D', payg      !== null ? 'result-value' : 'result-na');
+    setCell(`spot-${id}`,  spot      !== null ? `${sym} ${fmt(spot)}`      : 'N/D', spot      !== null ? 'result-value' : 'result-na');
+    setCell(`final-${id}`, finalSpot !== null ? `${sym} ${fmt(finalSpot)}` : 'N/D', 'final-cost');
+
+    if (payg !== null && finalSpot !== null) {
+      const econ = round2(payg - finalSpot);
+      const pct  = ((econ / payg) * 100).toFixed(1);
+      const cls  = econ >= 0 ? 'economy-pos' : 'economy-neg';
+      document.getElementById(`econ-${id}`).innerHTML = `<span class="${cls}">${econ < 0 ? '-' : ''}${sym} ${fmt(Math.abs(econ))}</span>`;
+      document.getElementById(`pct-${id}`).innerHTML  = `<span class="${cls} economy-pct">${pct}%</span>`;
+    } else {
+      document.getElementById(`econ-${id}`).innerHTML = `<span class="result-na">N/D</span>`;
+      document.getElementById(`pct-${id}`).innerHTML  = `<span class="result-na">#DIV/0!</span>`;
+    }
+  } catch(e) {
+    setCell(`payg-${id}`,  '⚠ Erro', 'result-error');
+    setCell(`spot-${id}`,  '⚠ Erro', 'result-error');
+    setCell(`final-${id}`, '⚠ Erro', 'result-error');
+    document.getElementById(`econ-${id}`).innerHTML = `<span class="result-error" title="${e.message}">Erro</span>`;
+    document.getElementById(`pct-${id}`).innerHTML  = '';
+    console.error('queryRow error:', e);
+  }
+
+  btn.disabled = false; btn.innerHTML = '✓ OK';
+  setTimeout(() => { btn.innerHTML = '▶ Consultar'; }, 3000);
+  updateTotals();
+}
+
+// ── HELPERS ──────────────────────────────────────────────────
+function setCell(id, html, cls) {
+  const el = document.getElementById(id);
+  el.className = `cell-result ${cls}`; el.innerHTML = html;
+}
+function firstVal(arr) {
+  if (!arr || !arr.length || arr[0] === 'Não disponível') return null;
+  return arr[0];
+}
+function fmt(v) {
+  if (v === null || v === undefined) return '-';
+  return v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function round2(v) { return Math.round(v * 100) / 100; }
+function currencySymbol(cur) {
+  return cur === 'BRL' ? 'R$' : cur === 'EUR' ? '€' : cur === 'GBP' ? '£' : '$';
+}
+
+// ── TOTALS ───────────────────────────────────────────────────
+function updateTotals() {
+  let tPayg = 0, tSpot = 0, tFinal = 0, hasAny = false, cur = 'BRL';
+  Object.values(rows).forEach(r => {
+    if (!r) return;
+    if (r.payg      !== null) { tPayg  += r.payg;      hasAny = true; }
+    if (r.spot      !== null) { tSpot  += r.spot;      hasAny = true; }
+    if (r.finalSpot !== null) { tFinal += r.finalSpot; hasAny = true; }
+    if (r.cur) cur = r.cur;
+  });
+  const sym = currencySymbol(cur);
+  document.getElementById('totalPayg').innerHTML  = hasAny ? `${sym} ${fmt(tPayg)}`  : '-';
+  document.getElementById('totalSpot').innerHTML  = hasAny ? `${sym} ${fmt(tSpot)}`  : '-';
+  document.getElementById('totalFinal').innerHTML = hasAny ? `${sym} ${fmt(tFinal)}` : '-';
+  if (hasAny && tPayg > 0) {
+    const econ = round2(tPayg - tFinal);
+    document.getElementById('totalEconomy').innerHTML = `${sym} ${fmt(Math.abs(econ))}`;
+    document.getElementById('totalPct').innerHTML     = `${((econ / tPayg) * 100).toFixed(1)}%`;
+  } else {
+    document.getElementById('totalEconomy').innerHTML = '-';
+    document.getElementById('totalPct').innerHTML     = '-';
+  }
+}
+
+
+// ── QUERY ALL ────────────────────────────────────────────────
+async function queryAll() {
+  const ids = Array.from(document.querySelectorAll('#vmBody tr')).map(tr => tr.id.replace('row-',''));
+  if (!ids.length) { alert('Nenhuma VM cadastrada.'); return; }
+
+  const btn = document.getElementById('btnConsultarTodos');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Consultando...';
+
+  const wrap  = document.getElementById('progressWrap');
+  const fill  = document.getElementById('progressFill');
+  const text  = document.getElementById('progressText');
+  const count = document.getElementById('progressCount');
+  wrap.classList.add('visible');
+
+  let done = 0;
+  const total = ids.length;
+  const updateProgress = () => {
+    done++;
+    fill.style.width = `${(done/total)*100}%`;
+    count.textContent = `${done} / ${total}`;
+    text.textContent  = done === total ? '✅ Concluído!' : `Consultando VM ${done + 1} de ${total}...`;
+  };
+
+  // Run sequentially to avoid overloading the server
+  for (const id of ids) {
+    const sku = document.getElementById(`sku-${id}`)?.value.trim();
+    if (!sku) { updateProgress(); continue; }
+    await queryRow(Number(id));
+    updateProgress();
+  }
+
+  btn.disabled = false; btn.innerHTML = '▶▶ Consultar Todos';
+  setTimeout(() => { wrap.classList.remove('visible'); fill.style.width='0%'; text.textContent='Consultando...'; count.textContent='0 / 0'; }, 4000);
+}
+
+// ── AZURE API ────────────────────────────────────────────────
+async function fetchAzurePrices(arm_sku, regiao, moeda, licenciamento) {
+  const params = new URLSearchParams({ sku: arm_sku, region: regiao, currency: moeda });
+  if (licenciamento) params.set('license', licenciamento);
+  const resp = await fetch(`http://localhost:5001/api/prices?${params}`);
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err.error || `HTTP ${resp.status}`);
+  }
+  return resp.json();
+}
+
+// ── CSV IMPORT ───────────────────────────────────────────────
+function openImport()  { document.getElementById('importModal').classList.add('open'); }
+function closeImport() { document.getElementById('importModal').classList.remove('open'); }
+
+document.addEventListener('DOMContentLoaded', () => {
+  const dz = document.getElementById('dropZone');
+  dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('drag-over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) handleCsvFile(file);
+  });
+});
+
+function handleCsvFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => { parseCsv(e.target.result); closeImport(); };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function parseCsv(text) {
+  const lines = text.trim().split(/\r?\n/);
+  if (lines.length < 2) { alert('CSV vazio ou inválido.'); return; }
+
+  // Auto-detect delimiter: semicolon or comma
+  const delim = (lines[0].split(';').length > lines[0].split(',').length) ? ';' : ',';
+
+  const splitLine = line => {
+    const result = []; let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') { inQ = !inQ; }
+      else if (ch === delim && !inQ) { result.push(cur.trim()); cur = ''; }
+      else { cur += ch; }
+    }
+    result.push(cur.trim());
+    return result.map(c => c.replace(/^"|"$/g,'').trim());
+  };
+
+  const header = splitLine(lines[0]).map(h => h.toLowerCase());
+  const idx = {
+    location: header.findIndex(h => h === 'location'),
+    os:       header.findIndex(h => h === 'operating system' || h === 'os'),
+    name:     header.findIndex(h => h === 'name'),
+    size:     header.findIndex(h => h === 'size'),
+    currency: header.findIndex(h => h === 'currency'),
+  };
+  let imported = 0;
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i].trim(); if (!line) continue;
+    const cols = splitLine(lines[i]);
+    const get  = key => idx[key] >= 0 ? (cols[idx[key]] || '') : '';
+    addRow({ location: get('location')||'brazilsouth', os: get('os')||'Linux', name: get('name'), sku: get('size'), currency: get('currency')||'BRL' });
+    imported++;
+  }
+  if (imported > 0) alert(`✅ ${imported} VM(s) importada(s)! (delimitador detectado: "${delim}")`);
+  else alert('Nenhuma linha válida encontrada no CSV.');
+}
+
+function downloadModelo() {
+  const csv  = 'LOCATION,OPERATING SYSTEM,Name,SIZE,Currency\nbrazilsouth,Windows Server,VM01,Standard_D4ds_v5,BRL\nbrazilsouth,Linux,VM02,Standard_D2s_v3,BRL\nbrazilsouth,Windows Server Burst,VM03,Standard_B4ms,BRL\n';
+  const blob = new Blob(['\uFEFF'+csv], { type: 'text/csv;charset=utf-8;' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'modelo_azure_pricing.csv' });
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+// ── EXPORT EXCEL (CSV com BOM) ────────────────────────────────
+function exportExcel() {
+  const cliente = document.getElementById('clienteInput').value.trim() || 'Cliente';
+  const now     = new Date().toLocaleDateString('pt-BR');
+  const lines   = [];
+
+  lines.push(`"Azure VM Pricing — ${cliente}"`);
+  lines.push(`"Gerado em: ${now}"`);
+  lines.push('');
+  lines.push('"LOCATION","OPERATING SYSTEM","Name","SIZE","Currency","PAYG","Spot","Custo Final Spotman","Economia","%"');
+
+  document.querySelectorAll('#vmBody tr').forEach(tr => {
+    const id  = tr.id.replace('row-','');
+    const loc = document.getElementById(`loc-${id}`)?.value  || '';
+    const os  = document.getElementById(`os-${id}`)?.value   || '';
+    const nm  = document.getElementById(`name-${id}`)?.value || '';
+    const sku = document.getElementById(`sku-${id}`)?.value  || '';
+    const cur = document.getElementById(`cur-${id}`)?.value  || '';
+    const r   = rows[id] || {};
+    const payg  = r.payg      ?? '';
+    const spot  = r.spot      ?? '';
+    const final = r.finalSpot ?? '';
+    const econ  = (r.payg != null && r.finalSpot != null) ? round2(r.payg - r.finalSpot) : '';
+    const pct   = (r.payg && r.finalSpot) ? ((round2(r.payg - r.finalSpot) / r.payg)*100).toFixed(1)+'%' : '';
+    lines.push([loc,os,nm,sku,cur,payg,spot,final,econ,pct].map(v=>`"${v}"`).join(','));
+  });
+
+  // Totals
+  let tPayg=0, tFinal=0, cur='BRL';
+  Object.values(rows).forEach(r => {
+    if (!r) return;
+    if (r.payg!=null)      tPayg  += r.payg;
+    if (r.finalSpot!=null) tFinal += r.finalSpot;
+    if (r.cur) cur = r.cur;
+  });
+  const tEcon = round2(tPayg - tFinal);
+  const tPct  = tPayg>0 ? ((tEcon/tPayg)*100).toFixed(1)+'%' : '';
+  lines.push('');
+  lines.push(`"TOTAL","","","","${cur}","${fmt(tPayg)}","","${fmt(tFinal)}","${fmt(Math.abs(tEcon))}","${tPct}"`);
+
+  const blob  = new Blob(['\uFEFF'+lines.join('\n')], { type:'text/csv;charset=utf-8;' });
+  const fname = `azure_pricing_${cliente.replace(/\s+/g,'_')}_${now.replace(/\//g,'-')}.csv`;
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: fname });
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+// ── DATALIST ────────────────────────────────────────────────
+(function(){
+  const dl = document.createElement('datalist');
+  dl.id = 'os-datalist';
+  OS_OPTIONS.forEach(o => { const opt = document.createElement('option'); opt.value = o; dl.appendChild(opt); });
+  document.body.appendChild(dl);
+})();
+
+// ── INIT ────────────────────────────────────────────────────
+</script>
+</body>
+</html>
